@@ -1,5 +1,11 @@
 # Yuami changelog
 
+## v2.4.1
+- 20 model baru lewat `https://api.arlen.web.id/v1` (isi `ARLEN_API_KEY`). Nama yang sama dengan model lama diberi akhiran "v2" (deepseek-v4.1-flash v2, deepseek-v4.1-flash-free v2, glm-5.3-flash v2, glm-5.3-flash-free v2).
+- Chat tersimpan ala ChatGPT: tombol menu di kiri atas membuka riwayat (cari, dikelompokkan Hari ini/Kemarin/7 hari/Lebih lama, hapus per chat). Tombol kanan atas = chat baru. Aplikasi selalu dibuka di chat baru.
+- Beranda chat baru: sapaan di tengah dan saran cepat, daftar "percakapan terakhir" dihapus.
+- YouTube: tombol kembali di kolom cari (keluar dari hasil, atau kembali ke Musik) dan di halaman tonton.
+
 ## v2.4.0
 - **Desain ulang total**: satu keluarga huruf (Plus Jakarta Sans), satu warna aksen, jarak 4px, tanpa gradien/glow. Tiga tema: Terang, Gelap, Kaca.
 - **Foto profil bulat**: tambah/ganti foto di tab Profil (atau saat pengaturan awal). Ada pemotong dengan geser + zoom; hasil selalu persegi dan tampil bulat. Foto juga muncul di chat, Hari ini, dan navigasi.
