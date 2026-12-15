@@ -1,0 +1,14 @@
+export type Tab = 'Chat' | 'Today' | 'Music' | 'Profile';
+export type ProviderId = 'groq' | 'freeai' | 'glm' | 'mistral' | 'deepseek' | 'savant';
+export type Message = { role: 'user' | 'assistant'; content: string; id: string };
+export type Chat = { id: string; title: string; updated: number; messages: Message[] };
+export type Stage = 'boot' | 'login' | 'profile' | 'entering' | 'app';
+export type Auth = { sub: string; name: string };
+export type AuthMode = 'in' | 'up';
+export type Profile = { name: string; age: number; role: string; interests: string[] };
+export type Theme = 'default' | 'dark' | 'glass';
+export type MusicMode = 'music' | 'video';
+export type WebResult = { title: string; snippet: string; link: string };
+export type Track = { id: string; title: string; artist: string; thumbnail: string; duration: number };
+export type Account = { name: string; salt: string; hash: string };
+export type CustomPrompt = { text: string; on: boolean };
