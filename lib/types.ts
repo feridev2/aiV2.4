@@ -1,5 +1,5 @@
 export type Tab = 'Chat' | 'Today' | 'Music' | 'Profile';
-export type ProviderId = 'groq' | 'freeai' | 'glm' | 'mistral' | 'deepseek' | 'savant';
+export type ProviderId = string;
 export type Message = { role: 'user' | 'assistant'; content: string; id: string };
 export type Chat = { id: string; title: string; updated: number; messages: Message[] };
 export type Stage = 'boot' | 'login' | 'profile' | 'entering' | 'app';
