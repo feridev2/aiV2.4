@@ -5,7 +5,7 @@ import LoginBot from './LoginBot';
 
 const lines = ['Hai, saya Yuami.', 'Ruang kreatif dan asisten cerdasmu.', 'Ngobrol, atur hari, dengarkan musik, tonton video. Semua di satu tempat.'];
 const themes: [string, string, string][] = [['default', 'Terang', 'Bersih dan lega'], ['dark', 'Gelap', 'Nyaman di malam hari'], ['glass', 'Kaca', 'Lembut dan tembus pandang']];
-const models: [string, string][] = [['groq', 'GPT-OSS 20B'], ['glm', 'GLM Flash'], ['mistral', 'Mistral Medium'], ['deepseek', 'DeepSeek Flash'], ['savant', 'SubQ Savant'], ['freeai', 'Free AI']];
+const models: [string, string][] = [['arlen:kimi-k3', 'kimi-k3'], ['arlen:gpt-6-luna-free', 'gpt-6-luna-free'], ['arlen:gemini-3.8-flash', 'gemini-3.8-flash'], ['groq', 'GPT-OSS 20B'], ['glm', 'GLM Flash'], ['mistral', 'Mistral Medium'], ['deepseek', 'DeepSeek Flash'], ['savant', 'SubQ Savant'], ['freeai', 'Free AI']];
 
 export default function LoadingScreen() {
   const [step, setStep] = useState(0);
