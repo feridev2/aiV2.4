@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server';
+import { ARLEN_BASE_URL, ARLEN_MODELS } from '../../../lib/models';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type ProviderId = 'groq' | 'freeai' | 'glm' | 'mistral' | 'deepseek' | 'savant';
-const providers: Record<ProviderId, { url: string; model: string; envKey?: string; auth?: string }> = {
+type ProviderId = string;
+const providers: Record<string, { url: string; model: string; envKey?: string; auth?: string }> = {
   groq: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'openai/gpt-oss-20b', envKey: 'GROQ_API_KEY' },
   glm: { url: 'https://api.oneapi.id/v1/chat/completions', model: 'glm-5.3-flash:free', envKey: 'ONEAPI_API_KEY' },
   mistral: { url: 'https://api.oneapi.id/v1/chat/completions', model: 'mistral-medium:free', envKey: 'ONEAPI_API_KEY' },
@@ -31,8 +32,11 @@ export async function POST(req: NextRequest) {
   let body: { image?: string; provider?: ProviderId; system?: string; messages?: Array<{ role: 'user' | 'assistant'; content: string }> };
   try { body = await req.json(); } catch { return Response.json({ error: 'Invalid request body.' }, { status: 400 }); }
   if (!Array.isArray(body.messages) || !body.messages.length) return Response.json({ error: 'Messages are required.' }, { status: 400 });
+  const arlen = typeof body.provider === 'string' && body.provider.startsWith('arlen:') ? body.provider.slice(6) : '';
   const selected = body.provider && providers[body.provider] ? body.provider : 'groq';
-  const config = providers[selected];
+  const config = arlen && ARLEN_MODELS.includes(arlen)
+    ? { url: `${ARLEN_BASE_URL}/chat/completions`, model: arlen, envKey: 'ARLEN_API_KEY' }
+    : providers[selected];
   const key = config.envKey ? (process.env[config.envKey]) : config.auth;
   if (config.envKey && !key) return Response.json({ error: 'Model ini belum tersedia. Silakan pilih model lain.' }, { status: 503 });
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
