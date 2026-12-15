@@ -683,3 +683,31 @@ img{-webkit-user-drag:none}
 }
 
 .bot.bot-l small{right:auto;left:0}
+
+/* v2.4.1: riwayat chat ala ChatGPT, beranda chat, tombol kembali YouTube */
+.welcome{align-items:center;text-align:center;gap:18px;padding-top:12dvh}
+.welcome h1{font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.25;max-width:14em}
+.starter-list{width:100%;align-items:stretch;gap:8px;margin-top:8px}
+.starter{width:100%}
+.drawer-backdrop{position:fixed;inset:0;z-index:70;background:rgba(10,15,30,.45);animation:fade .18s ease-out}
+.drawer{position:absolute;top:0;bottom:0;left:0;width:min(86vw,330px);display:flex;flex-direction:column;gap:8px;padding:calc(var(--safe-t) + 12px) 12px calc(var(--safe-b) + 12px);background:var(--surface-solid);color:var(--ink);box-shadow:8px 0 40px rgba(0,0,0,.25);animation:drawerin .28s cubic-bezier(.2,.9,.25,1) both}
+@keyframes drawerin{from{transform:translateX(-100%)}}
+.drawer-top{display:flex;align-items:center;gap:8px}
+.drawer-search{flex:1;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:22px;background:var(--raised);color:var(--mute)}
+.drawer-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:16px;color:var(--ink)}
+.drawer-search button{border:0;background:none;color:var(--mute);display:grid}
+.drawer-new{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border:0;border-radius:14px;background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
+.drawer-new:active{background:var(--accent-soft)}
+.drawer-list{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.drawer-list h3{font-size:12px;font-weight:700;color:var(--mute);padding:14px 14px 6px}
+.drawer-item{display:flex;align-items:center;border-radius:12px}
+.drawer-item.on{background:var(--accent-soft)}
+.drawer-open{flex:1;min-width:0;height:44px;padding:0 14px;border:0;background:none;text-align:left;font-size:15px;color:var(--ink)}
+.drawer-open span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-del{width:40px;height:40px;border:0;background:none;color:var(--mute);display:grid;place-items:center;flex:none}
+.drawer-empty{font-size:14px;color:var(--mute);padding:20px 14px;line-height:1.5}
+.drawer-me{display:flex;align-items:center;gap:12px;padding:10px;border:0;border-top:1px solid var(--sep);background:none;text-align:left;color:var(--ink)}
+.drawer-me span{display:flex;flex-direction:column}.drawer-me strong{font-size:15px}.drawer-me small{font-size:13px;color:var(--ink2)}
+.yt-bar{display:flex;align-items:center;gap:4px;margin:0 0 10px -8px}
+.yt-bar .yt-search{margin:0}
+.watch-close{width:44px;height:44px}
