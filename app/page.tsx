@@ -3,12 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ChangeEvent, FormEvent, MouseEvent, PointerEvent } from 'react';
 import {
   Search, MessageCircle, CalendarDays, Music2, UserRound, Plus, Send, Copy, Trash2, X, Check, ChevronRight, ChevronDown,
-  Lightbulb, Bot, Zap, Gauge, Youtube, RefreshCw, LogOut, Eye, EyeOff, Lock, Camera, Palette, Sun, Moon, Droplets,
+  Lightbulb, Bot, Zap, Gauge, Youtube, Menu, SquarePen, ArrowLeft, RefreshCw, LogOut, Eye, EyeOff, Lock, Camera, Palette, Sun, Moon, Droplets,
   GraduationCap, Code2, Bookmark, Sparkles, ExternalLink, Pencil, KeyRound, Cpu, BarChart3, Info, Download,
 } from 'lucide-react';
 import type { Account, Auth, AuthMode, Chat, CustomPrompt, Message, MusicMode, ProviderId, Profile, Stage, Tab, Theme, Track, WebResult } from '../lib/types';
 import { extractColor, formatTime, getTitle, hashPassword, makeId, newCaptcha, readAccounts, toHex, weekKey } from '../lib/utils';
 import { useFeed } from '../lib/useFeed';
+import { PROVIDERS } from '../lib/models';
 import Mascot from './components/Mascot';
 import Avatar from './components/Avatar';
 import AvatarCropper from './components/AvatarCropper';
@@ -24,7 +25,7 @@ import Attach from './components/Attach';
 import type { Attachment } from './components/Attach';
 import { Clock, Voice, VideoCover, Shorts } from './components/Extras';
 
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.4.1';
 const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90'%3E%3Crect width='160' height='90' fill='%23c9d8ee'/%3E%3C/svg%3E";
 const DEMO: Track[] = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ id: `demo-${n}`, title: `Contoh judul ${n}`, artist: 'Nama channel', thumbnail: BLANK, duration: 210 }));
 const ROLES = ['Pelajar', 'Pekerja', 'Kreator', 'Lainnya'];
@@ -39,14 +40,7 @@ const PROMPT_PRESETS: [string, string][] = [
   ['Programmer', 'Bantu soal koding. Beri kode yang bisa langsung dijalankan, jelaskan singkat, dan sebutkan kemungkinan error.'],
   ['Rapi & terstruktur', 'Susun jawaban dengan poin-poin ringkas dan judul pendek bila perlu. Hindari basa-basi.'],
 ];
-const providers: { id: ProviderId; name: string; model: string }[] = [
-  { id: 'groq', name: 'GPT-OSS 20B', model: 'openai/gpt-oss-20b' },
-  { id: 'glm', name: 'GLM Flash', model: 'glm-5.3-flash' },
-  { id: 'mistral', name: 'Mistral Medium', model: 'mistral-medium' },
-  { id: 'deepseek', name: 'DeepSeek Flash', model: 'deepseek-v4.1-flash' },
-  { id: 'savant', name: 'SubQ Savant', model: 'subq-savant-1.4' },
-  { id: 'freeai', name: 'Free AI', model: 'kilo-auto' },
-];
+const providers = PROVIDERS;
 const starters = [
   { icon: CalendarDays, title: 'Buat rencana yang pas untuk harimu', desc: 'Atur prioritas dan waktumu.' },
   { icon: Lightbulb, title: 'Jelaskan sesuatu dengan kata sederhana', desc: 'Jawaban jelas tanpa istilah rumit.' },
@@ -59,6 +53,13 @@ const THEMES: { id: Theme; name: string; sub: string; icon: typeof Sun }[] = [
   { id: 'glass', name: 'Kaca', sub: 'Lembut, tembus pandang', icon: Droplets },
 ];
 
+function groupChats(list: Chat[]) {
+  const day = 86400000; const start = new Date(); start.setHours(0, 0, 0, 0); const t0 = start.getTime();
+  const defs: [string, (u: number) => boolean][] = [['Hari ini', u => u >= t0], ['Kemarin', u => u >= t0 - day && u < t0], ['7 hari terakhir', u => u >= t0 - 7 * day && u < t0 - day], ['Lebih lama', u => u < t0 - 7 * day]];
+  const sorted = [...list].sort((a, b) => b.updated - a.updated);
+  return defs.map(([label, f]) => ({ label, items: sorted.filter(c => f(c.updated)) })).filter(g => g.items.length);
+}
+
 export default function Home() {
   const [tab, setTab] = useState<Tab>('Chat');
   const [chats, setChats] = useState<Chat[]>([]);
@@ -66,6 +67,7 @@ export default function Home() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const [chatControlsVisible, setChatControlsVisible] = useState(true);
@@ -167,7 +169,7 @@ export default function Home() {
     try {
       const c = JSON.parse(localStorage.getItem('feri_chats') || '[]') as Chat[];
       const savedUsage = JSON.parse(localStorage.getItem('feri_usage') || 'null') as { week: string; count: number } | null;
-      setChats(c); setActiveId(c[0]?.id || '');
+      setChats(c.filter(x => x.messages.length)); setActiveId('');
       const savedProvider = localStorage.getItem('feri_provider') as ProviderId | null;
       if (savedProvider && providers.some(p => p.id === savedProvider)) setProvider(savedProvider);
       if (savedUsage?.week === weekKey()) setUsage(savedUsage);
@@ -298,9 +300,10 @@ export default function Home() {
     try { await navigator.clipboard.writeText(text); toast('Disalin'); }
     catch { toast('Browser ini tidak mendukung salin'); }
   }
-  function newChat() {
-    const c: Chat = { id: makeId(), title: 'Percakapan baru', updated: Date.now(), messages: [] };
-    setChats(prev => [c, ...prev]); setActiveId(c.id); setTab('Chat'); setInput('');
+  function newChat() { setActiveId(''); setTab('Chat'); setInput(''); setDrawerOpen(false); setSearch(''); }
+  function openChat(id: string) { setActiveId(id); setTab('Chat'); setDrawerOpen(false); setSearch(''); }
+  function deleteChat(c: Chat) {
+    setDialog({ title: 'Hapus percakapan?', text: `“${c.title}” akan dihapus dari perangkat.`, yes: 'Hapus', run: () => { setChats(prev => prev.filter(x => x.id !== c.id)); if (activeId === c.id) setActiveId(''); setDialog(null); } });
   }
   async function sendMessage(text = input) {
     const value = text.trim(); if (!value || busy) return;
@@ -600,22 +603,28 @@ export default function Home() {
 
     {/* ===== Chat: bilah atas ===== */}
     {tab === 'Chat' && unlockedTabs && <header className={`chat-bar ${chatControlsVisible ? 'show' : 'hide'}`}>
-      <button className="icon-btn" aria-label="Percakapan baru" onClick={newChat}><Plus size={22}/></button>
+      <button className="icon-btn" aria-label="Buka riwayat chat" onClick={() => setDrawerOpen(true)}><Menu size={22}/></button>
       <button className="chat-model" aria-label="Pilih model AI" onClick={() => setModelPickerOpen(true)}><strong>Yuami</strong><span>{providerName}<ChevronDown size={14}/></span></button>
-      {messages.length > 0
-        ? <button className="icon-btn" aria-label="Hapus percakapan" onClick={() => setDialog({ title: 'Hapus percakapan?', text: 'Percakapan ini akan dihapus dari perangkat.', yes: 'Hapus', run: () => { setChats(prev => prev.filter(c => c.id !== activeId)); setActiveId(''); setDialog(null); } })}><Trash2 size={20}/></button>
-        : <button className="icon-btn" aria-label="Cari percakapan" onClick={() => setSearchOpen(v => !v)}><Search size={20}/></button>}
+      <button className="icon-btn" aria-label="Chat baru" onClick={newChat}><SquarePen size={20}/></button>
     </header>}
-    {searchOpen && <section className="search-panel"><Search size={18}/><input autoFocus placeholder="Cari percakapan" value={search} onChange={e => setSearch(e.target.value)}/><button aria-label="Tutup" onClick={() => { setSearchOpen(false); setSearch(''); }}><X size={18}/></button>{search && <div className="search-results">{filteredChats.slice(0, 6).map(c => <button key={c.id} onClick={() => { setActiveId(c.id); setTab('Chat'); setSearchOpen(false); }}>{c.title}<ChevronRight size={16}/></button>)}{filteredChats.length === 0 && <small>Tidak ada percakapan.</small>}</div>}</section>}
+    {drawerOpen && <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)}><aside className="drawer" role="dialog" aria-label="Riwayat chat" onClick={e => e.stopPropagation()}>
+      <div className="drawer-top"><label className="drawer-search"><Search size={18}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari chat" aria-label="Cari chat"/>{search && <button type="button" aria-label="Hapus" onClick={() => setSearch('')}><X size={16}/></button>}</label><button className="icon-btn" aria-label="Tutup" onClick={() => setDrawerOpen(false)}><X size={20}/></button></div>
+      <button className="drawer-new" onClick={newChat}><SquarePen size={20}/>Chat baru</button>
+      <div className="drawer-list">
+        {groupChats(filteredChats.filter(c => c.messages.length)).map(g => <div key={g.label}><h3>{g.label}</h3>{g.items.map(c => <div key={c.id} className={c.id === activeId ? 'drawer-item on' : 'drawer-item'}><button className="drawer-open" onClick={() => openChat(c.id)}><span>{c.title}</span></button><button className="drawer-del" aria-label={`Hapus ${c.title}`} onClick={() => deleteChat(c)}><Trash2 size={17}/></button></div>)}</div>)}
+        {chats.filter(c => c.messages.length).length === 0 && <p className="drawer-empty">Belum ada chat tersimpan. Percakapanmu akan muncul di sini.</p>}
+        {chats.length > 0 && filteredChats.length === 0 && <p className="drawer-empty">Tidak ada chat yang cocok.</p>}
+      </div>
+      <button className="drawer-me" onClick={() => { setDrawerOpen(false); switchTab('Profile'); }}><Avatar src={avatar} name={displayName} size={36}/><span><strong>{displayName}</strong><small>Profil dan pengaturan</small></span></button>
+    </aside></div>}
 
     <div className={`page ${tab === 'Chat' ? 'page-chat' : ''}`}>
       {/* ===== Chat ===== */}
       {tab === 'Chat' && <section className="chat-page">
         {messages.length === 0 ? <div className="welcome">
-          <div className="hello-row"><Avatar src={avatar} name={displayName} size={44}/><div className="hello-card"><p className="hello">Hai {userName}, senang ketemu lagi!</p><p>Aku Yuami, tempatmu ngobrol, merencanakan hari, mendengarkan musik, dan menjelajah ide.</p></div></div>
-          <p className="welcome-intro">Mulai dari satu hal kecil di bawah, atau langsung ceritakan maumu.</p>
-          <div className="starter-list">{starters.map(s => <button className="starter" key={s.title} onClick={() => sendMessage(s.title)}><span className="starter-icon"><s.icon size={20}/></span><span className="starter-text"><strong>{s.title}</strong><small>{s.desc}</small></span><ChevronRight size={18}/></button>)}</div>
-          {chats.filter(c => c.messages.length).length > 0 && <div className="recent"><div className="section-head"><h2>Percakapan terakhir</h2><button onClick={() => setSearchOpen(true)}>Lihat semua</button></div>{chats.filter(c => c.messages.length).slice(0, 3).map(c => <button className="recent-row" key={c.id} onClick={() => setActiveId(c.id)}><MessageCircle size={18}/><span>{c.title}</span><ChevronRight size={16}/></button>)}</div>}
+          <Avatar src={avatar} name={displayName} size={64}/>
+          <h1>Ada yang bisa kubantu, {userName}?</h1>
+          <div className="starter-list">{starters.map(s => <button className="starter" key={s.title} onClick={() => sendMessage(s.title)}><span className="starter-icon"><s.icon size={20}/></span><span className="starter-text"><strong>{s.title}</strong><small>{s.desc}</small></span></button>)}</div>
         </div> : <div className="conversation">
           {messages.map(m => m.role === 'user'
             ? <div className="msg user" key={m.id}><div className="bubble">{m.content}</div></div>
@@ -668,7 +677,7 @@ export default function Home() {
           ? <MusicView tracks={musicTracks} busy={musicFeed.busy} error={musicFeed.error} title={musicFeed.title} currentId={currentTrack?.id} playing={playing} name={displayName} avatar={avatar}
               onSearch={q => musicFeed.load(q)} onPlay={(t, list) => playTrack(t, list, 'audio')} onProfile={() => switchTab('Profile')}/>
           : <YouTubeView tracks={videoTracks} shorts={shortsList} busy={videoFeed.busy} error={videoFeed.error} currentId={currentTrack?.id} playing={playing}
-              onSearch={q => videoFeed.load(q)} onPlay={(t, list) => playTrack(t, list, 'video')} onShorts={i => { setPlay(false); setShorts({ open: true, start: i }); }}/>}
+              searching={videoFeed.title === 'search'} onBack={() => setMusicMode('music')} onSearch={q => videoFeed.load(q)} onPlay={(t, list) => playTrack(t, list, 'video')} onShorts={i => { setPlay(false); setShorts({ open: true, start: i }); }}/>}
       </section>}
 
       {/* ===== Profil ===== */}
@@ -759,7 +768,7 @@ export default function Home() {
         <VideoExtras video={currentTrack} fallback={queue.length ? queue : DEMO} playing={playing} name={displayName} avatar={avatar} onPlay={(v, list) => playTrack(v, list, 'video')}
           onAsk={() => { setPlayerOpen(false); sendMessage(`Ceritakan tentang video "${currentTrack.title}" dari ${currentTrack.artist}.`); }}/>
       </div>
-      <button className="watch-close" aria-label="Kecilkan pemutar" onClick={() => setPlayerOpen(false)}><ChevronDown size={26}/></button>
+      <button className="watch-close" aria-label="Kembali" onClick={() => setPlayerOpen(false)}><ArrowLeft size={24}/></button>
     </section>}
     <iframe ref={musicFrame} title="YouTube player" className={currentTrack && playerOpen && playMode === 'video' ? 'yt-frame video-visible' : 'yt-frame'} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen onLoad={() => { const w = musicFrame.current?.contentWindow; if (!w) return; w.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); w.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*'); }} />
     {currentTrack && playerOpen && playMode === 'video' && <VideoCover key={currentTrack.id} src={currentTrack.thumbnail} />}
