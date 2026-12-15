@@ -1,0 +1,20 @@
+{
+  "name": "Yuami",
+  "short_name": "Yuami",
+  "description": "Your personal AI and music app",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#e3ebf8",
+  "theme_color": "#e3ebf8",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
