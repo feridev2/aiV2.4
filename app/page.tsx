@@ -25,7 +25,7 @@ import Attach from './components/Attach';
 import type { Attachment } from './components/Attach';
 import { Clock, Voice, VideoCover, Shorts } from './components/Extras';
 
-const APP_VERSION = '2.4.1';
+const APP_VERSION = '2.4.2';
 const BLANK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90'%3E%3Crect width='160' height='90' fill='%23c9d8ee'/%3E%3C/svg%3E";
 const DEMO: Track[] = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ id: `demo-${n}`, title: `Contoh judul ${n}`, artist: 'Nama channel', thumbnail: BLANK, duration: 210 }));
 const ROLES = ['Pelajar', 'Pekerja', 'Kreator', 'Lainnya'];
@@ -40,7 +40,6 @@ const PROMPT_PRESETS: [string, string][] = [
   ['Programmer', 'Bantu soal koding. Beri kode yang bisa langsung dijalankan, jelaskan singkat, dan sebutkan kemungkinan error.'],
   ['Rapi & terstruktur', 'Susun jawaban dengan poin-poin ringkas dan judul pendek bila perlu. Hindari basa-basi.'],
 ];
-const providers = PROVIDERS;
 const starters = [
   { icon: CalendarDays, title: 'Buat rencana yang pas untuk harimu', desc: 'Atur prioritas dan waktumu.' },
   { icon: Lightbulb, title: 'Jelaskan sesuatu dengan kata sederhana', desc: 'Jawaban jelas tanpa istilah rumit.' },
@@ -72,6 +71,11 @@ export default function Home() {
   const [modelPickerOpen, setModelPickerOpen] = useState(false);
   const [chatControlsVisible, setChatControlsVisible] = useState(true);
   const [notice, setNotice] = useState('');
+  const [extraModels, setExtraModels] = useState<string[]>([]);
+  const providers = useMemo(() => {
+    const taken = new Set(PROVIDERS.map(p => p.name));
+    return [...PROVIDERS, ...extraModels.map(m => ({ id: `e:${m}`, name: taken.has(m) ? `${m} v2` : m, model: '' }))];
+  }, [extraModels]);
   const [provider, setProvider] = useState<ProviderId>('groq');
   const [usage, setUsage] = useState({ week: weekKey(), count: 0 });
   const [hydrated, setHydrated] = useState(false);
@@ -171,13 +175,14 @@ export default function Home() {
       const savedUsage = JSON.parse(localStorage.getItem('feri_usage') || 'null') as { week: string; count: number } | null;
       setChats(c.filter(x => x.messages.length)); setActiveId('');
       const savedProvider = localStorage.getItem('feri_provider') as ProviderId | null;
-      if (savedProvider && providers.some(p => p.id === savedProvider)) setProvider(savedProvider);
+      if (savedProvider && (savedProvider.startsWith('e:') || PROVIDERS.some(p => p.id === savedProvider))) setProvider(savedProvider);
       if (savedUsage?.week === weekKey()) setUsage(savedUsage);
       const savedTheme = localStorage.getItem('feri_theme_v2'); if (savedTheme === 'glass' || savedTheme === 'default' || savedTheme === 'dark') setTheme(savedTheme);
       const mode = localStorage.getItem('yuami_media_mode'); if (mode === 'music' || mode === 'video') setMusicMode(mode);
       setLiked(JSON.parse(localStorage.getItem('yuami_liked') || '[]') as string[]);
     } catch { /* ignore invalid local data */ }
     setHydrated(true);
+    fetch('/api/models').then(r => r.json()).then(d => setExtraModels(Array.isArray(d.models) ? d.models : [])).catch(() => { /* optional */ });
   }, []);
   function loadAccountData(sub: string) {
     try { setAvatar(localStorage.getItem(`feri_avatar_${sub}`) || null); } catch { setAvatar(null); }
@@ -272,14 +277,16 @@ export default function Home() {
     } catch { /* media session not fully supported */ }
   }, [currentTrack]);
   useEffect(() => { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = currentTrack ? (playing ? 'playing' : 'paused') : 'none'; }, [playing, currentTrack]);
+  // Layar penuh: dipasang lagi di setiap ketukan, karena pemilih file/foto/video bisa mengeluarkan browser dari layar penuh.
   useEffect(() => {
     const goFullscreen = () => {
       const el = document.documentElement;
       if (document.fullscreenElement || window.matchMedia('(display-mode: fullscreen)').matches || !el.requestFullscreen) return;
       el.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* fullscreen blocked */ });
     };
-    window.addEventListener('pointerup', goFullscreen, { once: true });
-    return () => window.removeEventListener('pointerup', goFullscreen);
+    window.addEventListener('pointerup', goFullscreen);
+    window.addEventListener('keydown', goFullscreen);
+    return () => { window.removeEventListener('pointerup', goFullscreen); window.removeEventListener('keydown', goFullscreen); };
   }, []);
   useEffect(() => {
     const on = (e: Event) => { const d = (e as CustomEvent).detail; if (d.theme) setTheme(d.theme); if (d.provider) setProvider(d.provider); };
@@ -707,7 +714,7 @@ export default function Home() {
 
         <h2 className="grp">Model AI</h2>
         <div className="card list">{providers.map(p => <button key={p.id} className={provider === p.id ? 'row pick on' : 'row pick'} onClick={() => { setProvider(p.id); toast(`${p.name} dipilih`); }}>
-          <span className="row-icon"><Cpu size={20}/></span><div className="row-copy"><strong>{p.name}</strong><small>{p.model}</small></div><span className="radio">{provider === p.id && <Check size={16}/>}</span></button>)}</div>
+          <span className="row-icon"><Cpu size={20}/></span><div className="row-copy"><strong>{p.name}</strong></div><span className="radio">{provider === p.id && <Check size={16}/>}</span></button>)}</div>
 
         <h2 className="grp">Akun</h2>
         <div className="card list">
@@ -791,7 +798,7 @@ export default function Home() {
     {modelPickerOpen && <div className="sheet-backdrop" onClick={() => setModelPickerOpen(false)}><section className="sheet" role="dialog" aria-label="Pilih model AI" onClick={e => e.stopPropagation()}>
       <div className="sheet-handle"/><div className="sheet-head"><h2>Pilih model AI</h2><button className="icon-btn" aria-label="Tutup" onClick={() => setModelPickerOpen(false)}><X size={18}/></button></div>
       <div className="list flush">{providers.map(p => <button key={p.id} className={provider === p.id ? 'row pick on' : 'row pick'} onClick={() => { setProvider(p.id); setTab('Chat'); setModelPickerOpen(false); toast(`${p.name} dipilih`); }}>
-        <span className="row-icon">{p.id === 'groq' ? <Zap size={20}/> : <Bot size={20}/>}</span><div className="row-copy"><strong>{p.name}</strong><small>{p.model}</small></div><span className="radio">{provider === p.id && <Check size={16}/>}</span></button>)}</div>
+        <span className="row-icon">{p.id === 'groq' ? <Zap size={20}/> : <Bot size={20}/>}</span><div className="row-copy"><strong>{p.name}</strong></div><span className="radio">{provider === p.id && <Check size={16}/>}</span></button>)}</div>
       <p className="sheet-note">Pilihan berlaku untuk obrolan berikutnya.</p>
     </section></div>}
 
