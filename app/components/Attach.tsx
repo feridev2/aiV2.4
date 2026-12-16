@@ -10,6 +10,8 @@ export default function Attach({ value, onChange, onModel }: { value: Attachment
   async function pick(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
     setOpen(false); setErr('');
+    const el = document.documentElement; // balik ke layar penuh setelah pemilih file tertutup
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* perlu ketukan berikutnya */ });
     try {
       if (f.type.startsWith('image/')) {
         const bmp = await createImageBitmap(f);
