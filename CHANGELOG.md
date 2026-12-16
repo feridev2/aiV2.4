@@ -1,7 +1,19 @@
 # Yuami changelog
 
+## v2.4.2
+- Perbaikan: layar penuh tidak lagi mati permanen setelah upload foto/video/file atau memilih model; ketukan berikutnya memasangnya lagi.
+- Label sumber di daftar model dihapus.
+
+## v2.4.2
+- Perbaikan: layar penuh tidak lagi mati setelah upload foto/video/file atau memilih model; dipulihkan di ketukan berikutnya.
+- Model tambahan lewat env `EXTRA_MODELS`, tanpa mengubah kode.
+
+## v2.4.2
+- Model Inferway yang gratis dan uncensored: Qwen4 35B A3B Uncensored dan Qwen3.8 27B Uncensored. Kunci: `INFERWAY_API_KEY`. Kuota gratis habis (429/402) menampilkan pesan menunggu reset.
+- Teks kecil di bawah nama model disembunyikan; hanya nama model yang tampil.
+
 ## v2.4.1
-- 20 model baru lewat `https://api.arlen.web.id/v1` (isi `ARLEN_API_KEY`). Nama yang sama dengan model lama diberi akhiran "v2" (deepseek-v4.1-flash v2, deepseek-v4.1-flash-free v2, glm-5.3-flash v2, glm-5.3-flash-free v2).
+- 20 model baru. Nama yang sama dengan model lama diberi akhiran "v2".
 - Chat tersimpan ala ChatGPT: tombol menu di kiri atas membuka riwayat (cari, dikelompokkan Hari ini/Kemarin/7 hari/Lebih lama, hapus per chat). Tombol kanan atas = chat baru. Aplikasi selalu dibuka di chat baru.
 - Beranda chat baru: sapaan di tengah dan saran cepat, daftar "percakapan terakhir" dihapus.
 - YouTube: tombol kembali di kolom cari (keluar dari hasil, atau kembali ke Musik) dan di halaman tonton.
